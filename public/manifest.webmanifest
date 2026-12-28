@@ -1,0 +1,20 @@
+{
+  "name": "Deparque Mapping — Atlas Interativo de Geografia",
+  "short_name": "Deparque Mapping",
+  "description": "Explore mapas interativos, jogue desafios diários de geografia, compare países e crie bandeiras e Countryballs.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061428",
+  "theme_color": "#07172E",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
