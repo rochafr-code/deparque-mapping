@@ -59,11 +59,13 @@ export function WorldMapSvg({
   const pathGen = useMemo(() => geoPath(projection), [projection]);
   const graticulePath = useMemo(() => pathGen(geoGraticule10()) || '', [pathGen]);
 
-  const featuresWithMeta = useMemo(() => {
-    return countriesGeo.features
+  const { featuresWithMeta, islandMarkers } = useMemo(() => {
+    const polygonIds = new Set<string>();
+    const features = countriesGeo.features
       .filter((f) => String(f.id) !== '010') // omit Antarctica for cleaner mobile map
       .map((f) => {
         const idStr = String(f.id ?? '').padStart(3, '0');
+        polygonIds.add(idStr);
         const country = COUNTRY_BY_ID.get(idStr);
         const continent = country?.continent ?? EXTRA_ATLAS_CONTINENT[idStr];
         const d = pathGen(f) || '';
@@ -74,7 +76,16 @@ export function WorldMapSvg({
           d,
         };
       });
-  }, [pathGen]);
+
+    const markers = COUNTRIES.filter((c) => !polygonIds.has(c.id))
+      .map((country) => {
+        const pt = projection([country.lng, country.lat]);
+        return pt ? { country, x: pt[0], y: pt[1] } : null;
+      })
+      .filter((m): m is { country: Country; x: number; y: number } => Boolean(m));
+
+    return { featuresWithMeta: features, islandMarkers: markers };
+  }, [pathGen, projection]);
 
   useEffect(() => {
     if (!focusCenter) {
@@ -202,6 +213,45 @@ export function WorldMapSvg({
                   onSelectCountry(country);
                 }}
               />
+            );
+          })}
+
+          {/* Island countries absent from countries-110m.json */}
+          {islandMarkers.map(({ country, x, y }) => {
+            const isSelected = selectedIso2 === country.iso2;
+            const isCorrect = highlightCorrectIso2 === country.iso2;
+            const isWrong = highlightWrongIso2 === country.iso2;
+            const isVisited = visitedCountries.includes(country.iso2);
+            const inFilter = continentFilter === 'Todos' || country.continent === continentFilter;
+
+            let fill = CONTINENT_COLORS[country.continent];
+            if (isCorrect) fill = '#4ADE68';
+            else if (isWrong) fill = '#F87171';
+            else if (isSelected) fill = '#FDE047';
+
+            const opacity = isCorrect || isWrong || isSelected ? 1 : inFilter ? (isVisited ? 0.98 : 0.85) : 0.2;
+            const r = (isSelected || isCorrect || isWrong ? 4.4 : 3.2) / Math.sqrt(zoom);
+
+            return (
+              <g
+                key={`marker-${country.iso2}`}
+                transform={`translate(${x}, ${y})`}
+                className="map-country"
+                onClick={() => {
+                  if (dragRef.current.moved) return;
+                  onSelectCountry(country);
+                }}
+              >
+                <title>{country.name}</title>
+                <circle r={8 / Math.sqrt(zoom)} fill="transparent" />
+                <circle
+                  r={r}
+                  fill={fill}
+                  fillOpacity={opacity}
+                  stroke={isSelected || isCorrect || isWrong ? '#07172E' : 'rgba(7, 23, 46, 0.85)'}
+                  strokeWidth={(isSelected || isCorrect || isWrong ? 1.5 : 0.9) / Math.sqrt(zoom)}
+                />
+              </g>
             );
           })}
 
